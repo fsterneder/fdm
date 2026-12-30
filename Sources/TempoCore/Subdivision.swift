@@ -16,7 +16,8 @@ public enum Subdivision {
         switch value {
         case -2: return "One click every four beats"
         case -1: return "One click every two beats"
-        default: return "\(max(1, value)) clicks per beat"
+        case 2...4: return "\(value) clicks per beat"
+        default: return "One click per beat"
         }
     }
 }

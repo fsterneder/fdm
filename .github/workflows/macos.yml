@@ -1,8 +1,17 @@
 name: macOS build
 on: [push, pull_request, workflow_dispatch]
 jobs:
+  transport:
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sanitizer: [thread, "address,undefined"]
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/test-transport.sh "${{ matrix.sanitizer }}"
   build:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - run: bash scripts/test-transport.sh

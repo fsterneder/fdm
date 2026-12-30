@@ -55,7 +55,6 @@ struct IconBuilder {
             fatalError("Generated icon could not be decoded.")
         }
         try Data(contentsOf: packaged).write(to: destination, options: .atomic)
-        try png.write(to: destination.deletingPathExtension().appendingPathExtension("png"), options: .atomic)
         print("Generated \(destination.lastPathComponent)")
     }
 }

@@ -63,24 +63,24 @@ final class Metronome: ObservableObject {
     static let beatRange = 1...BeatPattern.maximumBeats
     @Published var bpm: Int { didSet {
         let bounded = Tempo.clamp(bpm)
-        if bpm != bounded { bpm = bounded; return }
-        UserDefaults.standard.set(bpm, forKey: "bpm"); updatePlayback()
+        if bpm != bounded { bpm = bounded }
+        defaults.set(bpm, forKey: "bpm"); updatePlayback()
     } }
-    @Published var beats: Int { didSet { UserDefaults.standard.set(beats, forKey: "beats"); updatePlayback() } }
+    @Published var beats: Int { didSet { defaults.set(beats, forKey: "beats"); updatePlayback() } }
     @Published var accent: Bool {
-        didSet { UserDefaults.standard.set(accent, forKey: "accent"); updatePlayback() }
+        didSet { defaults.set(accent, forKey: "accent"); updatePlayback() }
     }
     @Published var gapBars: Int {
-        didSet { UserDefaults.standard.set(gapBars, forKey: "gapBars"); updatePlayback() }
+        didSet { defaults.set(gapBars, forKey: "gapBars"); updatePlayback() }
     }
-    @Published var subdivisions: Int { didSet { UserDefaults.standard.set(subdivisions, forKey: "subdivisions"); updatePlayback() } }
-    @Published var sound: Int { didSet { UserDefaults.standard.set(sound, forKey: "sound"); updatePlayback() } }
+    @Published var subdivisions: Int { didSet { defaults.set(subdivisions, forKey: "subdivisions"); updatePlayback() } }
+    @Published var sound: Int { didSet { defaults.set(sound, forKey: "sound"); updatePlayback() } }
     @Published var gap: Int {
-        didSet { UserDefaults.standard.set(gap, forKey: "gap"); updatePlayback() }
+        didSet { defaults.set(gap, forKey: "gap"); updatePlayback() }
     }
     @Published var theme: InstrumentTheme {
         didSet {
-            UserDefaults.standard.set(theme.rawValue, forKey: "theme")
+            defaults.set(theme.rawValue, forKey: "theme")
             ThemedDockIcon.apply(theme)
         }
     }
@@ -89,10 +89,10 @@ final class Metronome: ObservableObject {
     @Published var volume: Double { didSet {
         if volume > 0 {
             lastAudibleVolume = volume
-            UserDefaults.standard.set(volume, forKey: "lastAudibleVolume")
+            defaults.set(volume, forKey: "lastAudibleVolume")
         }
         audio.volume = Float(volume)
-        UserDefaults.standard.set(volume, forKey: "volume")
+        defaults.set(volume, forKey: "volume")
     } }
     @Published private(set) var playing = false
     private struct PlaybackSnapshot {
@@ -104,12 +104,9 @@ final class Metronome: ObservableObject {
     var gapBarsRemaining: Int { snapshot?.event.gapBarsRemaining ?? 0 }
     var inSilentBar: Bool { gapBarsRemaining > 0 }
     var beatTime: TimeInterval { snapshot?.time ?? 0 }
-    var beatNumber: UInt64 { snapshot?.event.number ?? 0 }
     private var activeConfiguration: PlaybackConfiguration {
         playing ? (snapshot?.event.configuration ?? requestedConfiguration) : requestedConfiguration
     }
-    var playbackBeats: Int { activeConfiguration.beats }
-    var playbackAccent: Bool { activeConfiguration.accent }
     var playbackBPM: Int { activeConfiguration.bpm }
     var playbackGapBars: Int { activeConfiguration.gapBars }
     private var hasPlayingBarSequence: Bool {
@@ -126,7 +123,8 @@ final class Metronome: ObservableObject {
         hasPlayingBarSequence ? (snapshot?.event.cycleBar ?? -1) : -1
     }
     @Published var error: String?
-    private let audio = ContinuousAudio()
+    private let defaults: UserDefaults
+    private let audio: PlaybackEngine
     private var timer: Timer?
     private var epoch: UInt64 = 0
     private var pendingBeat: RenderedBeat?
@@ -134,8 +132,9 @@ final class Metronome: ObservableObject {
     @Published private(set) var lastTapTime: TimeInterval?
     private var activity: NSObjectProtocol?
 
-    init() {
-        let defaults = UserDefaults.standard
+    init(defaults: UserDefaults = .standard, audio: PlaybackEngine? = nil) {
+        self.audio = audio ?? ContinuousAudio()
+        self.defaults = defaults
         defaults.register(defaults: ["bpm": 120, "beats": 4, "subdivisions": 1, "sound": 0, "volume": 0.65])
         bpm = Tempo.clamp(defaults.integer(forKey: "bpm"))
         let pattern = BeatPattern(savedBeats: defaults.integer(forKey: "beats"),
@@ -155,7 +154,7 @@ final class Metronome: ObservableObject {
         theme = InstrumentTheme.restored(defaults.string(forKey: "theme"))
         let savedGap = defaults.integer(forKey: "gap")
         gap = GapCycle.options.contains(savedGap) ? savedGap : 0
-        audio.volume = Float(volume)
+        self.audio.volume = Float(volume)
         // Persist the migration so a new one-beat meter is never mistaken for legacy No Accent.
         defaults.set(pattern.beats, forKey: "beats")
         defaults.set(pattern.accent, forKey: "accent")
@@ -326,7 +325,6 @@ struct InstrumentPalette {
     }
     var recess: Color { surface(0.035) }
     var fieldBorder: Color { neutral.opacity(0.12) }
-    var bodyColors: [Color] { [background, background] }
 }
 
 private struct InstrumentThemeKey: EnvironmentKey {
@@ -572,8 +570,7 @@ struct InstrumentSettings: View {
             }
         }
         .padding(16).frame(width: 300)
-        .background(LinearGradient(colors: palette.bodyColors,
-                                  startPoint: .topLeading, endPoint: .bottomTrailing))
+        .background(palette.background)
     }
 
     private var tapButton: some View {
@@ -793,8 +790,7 @@ struct TempoWidget: View {
         .padding(.horizontal, 12)
         .frame(width: DisplayGeometry.widgetWidth / DisplayGeometry.widgetScale,
                height: DisplayGeometry.widgetHeight / DisplayGeometry.widgetScale)
-        .background(LinearGradient(colors: palette.bodyColors,
-                                  startPoint: .topLeading, endPoint: .bottomTrailing),
+        .background(palette.background,
                     in: RoundedRectangle(cornerRadius: 13))
         .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(palette.neutral.opacity(0.10)))
         .scaleEffect(DisplayGeometry.widgetScale)

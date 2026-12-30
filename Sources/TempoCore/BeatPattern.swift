@@ -8,9 +8,4 @@ public struct BeatPattern {
         beats = legacyNoAccent ? 4 : min(Self.maximumBeats, max(1, savedBeats))
         accent = savedAccent ?? !legacyNoAccent
     }
-    /// Voice buffers: 0 = accented beat, 1 = regular beat, 2 = subdivision.
-    public static func soundKind(beat: Int, isMainBeat: Bool, accent: Bool) -> Int {
-        if !isMainBeat { return 2 }
-        return accent && beat == 0 ? 0 : 1
-    }
 }

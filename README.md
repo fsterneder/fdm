@@ -22,6 +22,19 @@ identity and `FDM_NOTARY_PROFILE` to a stored `notarytool` keychain profile
 before running the build script. The script staples the notarization ticket
 before creating the release ZIP.
 
+Set the release in [VERSION](VERSION) and increment [BUILD_NUMBER](BUILD_NUMBER) for each build you distribute. Commit both files and [CHANGELOG.md](CHANGELOG.md) with every new version. See the [release checklist](TODO.md#manual-checklist-for-every-release).
+
+## Tests
+
+Apple Command Line Tools can build the app and run the C transport suite. The Swift tests use XCTest and require full Xcode selected as the developer directory.
+
+```sh
+bash scripts/test-transport.sh
+bash scripts/test-transport.sh thread
+bash scripts/test-transport.sh address,undefined
+swift test
+```
+
 ## Controls
 
 - **BPM / subdivision / gap:** drag up/down. Gap cycles Off, 1, 2, 4, Random audible bars.

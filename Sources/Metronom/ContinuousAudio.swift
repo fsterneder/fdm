@@ -57,7 +57,16 @@ private final class AudioRenderState: @unchecked Sendable {
 }
 
 @MainActor
-final class ContinuousAudio {
+protocol PlaybackEngine: AnyObject {
+    var volume: Float { get set }
+    func configure(_ configuration: PlaybackConfiguration)
+    func start() throws -> UInt64
+    func stop()
+    func poll() -> RenderedBeat?
+}
+
+@MainActor
+final class ContinuousAudio: PlaybackEngine {
     private let engine = AVAudioEngine()
     private let state: AudioRenderState
     private let source: AVAudioSourceNode

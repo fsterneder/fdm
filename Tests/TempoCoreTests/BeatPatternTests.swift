@@ -29,12 +29,4 @@ final class BeatPatternTests: XCTestCase {
         XCTAssertEqual(normal.beats, 3)
         XCTAssertTrue(normal.accent)
     }
-    func testAccentOffUsesRegularClicksWithoutChangingSubdivisionVoice() {
-        XCTAssertEqual(BeatPattern.soundKind(beat: 0, isMainBeat: true, accent: true), 0)
-        XCTAssertEqual(BeatPattern.soundKind(beat: 0, isMainBeat: true, accent: false), 1)
-        for accent in [false, true] {
-            XCTAssertEqual(BeatPattern.soundKind(beat: 1, isMainBeat: true, accent: accent), 1)
-            XCTAssertEqual(BeatPattern.soundKind(beat: 0, isMainBeat: false, accent: accent), 2)
-        }
-    }
 }

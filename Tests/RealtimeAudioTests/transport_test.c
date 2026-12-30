@@ -16,10 +16,10 @@ typedef struct {
 } Harness;
 
 static FDMConfig config(void) { return (FDMConfig){120, 4, 1, 0, true, 0, 1}; }
-static Harness *create(FDMConfig c) {
+static Harness *createAtRate(FDMConfig c, double rate) {
     Harness *h = calloc(1, sizeof(*h));
     assert(h);
-    h->engine = FDMEngineCreate(48000, 17);
+    h->engine = FDMEngineCreate(rate, 17);
     assert(h->engine);
     for (unsigned v = 0; v < 5; ++v) for (unsigned k = 0; k < 3; ++k) {
         float impulse = (float)(v * 3 + k + 1);
@@ -29,6 +29,7 @@ static Harness *create(FDMConfig c) {
     FDMEngineStart(h->engine);
     return h;
 }
+static Harness *create(FDMConfig c) { return createAtRate(c, 48000); }
 static void collect(Harness *h) {
     FDMBeatEvent event;
     while (FDMEnginePoll(h->engine, &event)) {
@@ -326,13 +327,71 @@ static void sparseGapBars(void) {
     }
     destroy(h);
 }
+static void meterEditsPreserveGapCycle(void) {
+    FDMConfig c = config(); c.beats = 3; c.gap = 2; c.gapBars = 2;
+    Harness *h = create(c);
+    // Audible bars of 3 then 2 beats, silent bars of 2 then 4 beats.
+    advance(h, 1, true);
+    c.beats = 2;
+    FDMEngineConfigure(h->engine, c);
+    advance(h, 5 * 24000 + 1, true);
+    c.beats = 4;
+    FDMEngineConfigure(h->engine, c);
+    advance(h, 11 * 24000 + 1, true);
+    assert(h->eventCount == 12 && h->clickCount == 6);
+    assert(h->clicks[5].frame == 11 * 24000 && h->clicks[5].value == 1);
+    for (unsigned i = 0; i < 12; ++i) {
+        FDMBeatEvent e = h->events[i];
+        assert(e.config.beats == (i < 3 ? 3 : i < 7 ? 2 : 4));
+        assert(e.cycleBar == (i < 3 ? 0 : i < 5 ? 1 : i < 7 ? 2 : i < 11 ? 3 : 0));
+        assert(e.gapBarsRemaining == (i < 5 ? 0 : i < 7 ? 2 : i < 11 ? 1 : 0));
+        assert(e.number == i + 1 && e.hostTime == i * 24000);
+    }
+    destroy(h);
+}
+
+static void gapAndAccentGrid(void) {
+    // At 480 Hz, 120 BPM gives 240 frames per beat, divisible by every subdivision.
+    const int gaps[] = {0, 1, 2, 4};
+    for (unsigned beats = 1; beats <= 7; ++beats)
+    for (int division = 1; division <= 4; ++division)
+    for (unsigned g = 0; g < 4; ++g)
+    for (unsigned length = 1; length <= 8; ++length) {
+        FDMConfig c = config();
+        c.beats = beats; c.subdivisions = division; c.gap = gaps[g]; c.gapBars = length;
+        c.accent = length % 2 == 0;
+        Harness *h = createAtRate(c, 480);
+        unsigned bars = c.gap ? (unsigned)c.gap + length : 1;
+        unsigned total = beats * bars * 2;
+        advance(h, total * 240, true);
+        assert(h->eventCount == total);
+        unsigned click = 0;
+        for (unsigned i = 0; i < total; ++i) {
+            unsigned bar = (i / beats) % bars;
+            bool silent = c.gap && bar >= (unsigned)c.gap;
+            assert(h->events[i].gapBarsRemaining == (silent ? bars - bar : 0));
+            assert(h->events[i].beat == i % beats);
+            if (silent) continue;
+            for (int sub = 0; sub < division; ++sub) {
+                assert(click < h->clickCount);
+                assert(h->clicks[click].frame == i * 240 + sub * 240 / division);
+                assert(h->clicks[click].value == (sub ? 3 : c.accent && i % beats == 0 ? 1 : 2));
+                ++click;
+            }
+        }
+        assert(click == h->clickCount);
+        destroy(h);
+    }
+}
+
 int main(void) {
+    meterEditsPreserveGapCycle(); gapAndAccentGrid();
     nextBeatAndBar(); finishCurrentSubdivision(); gapCountdown();
     editsDuringGap(); gapEditAtBar(); randomWholeBars();
     fractionalClock(); stalledUIAndRestart(); coalescedEdits(); concurrentControls(); barSequencePositions();
     cappedMeter();
     sparseNoteModes(); sparseOddMeter(); sparseLiveChanges(); sparseGapBars();
-    puts("Transport: 16 regression scenarios passed.");
+    puts("Transport: 18 regression scenarios passed.");
     return 0;
 }
 

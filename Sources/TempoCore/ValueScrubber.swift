@@ -23,11 +23,3 @@ public struct ValueScrubber {
         return value
     }
 }
-
-/// Tempo uses the same drag behavior, with one BPM per three vertical points.
-public struct TempoScrubber {
-    private var state: ValueScrubber
-    public var bpm: Int { state.value }
-    public init(bpm: Int) { state = ValueScrubber(value: bpm, bounds: 30...252, pointsPerStep: 3) }
-    public mutating func move(upwardPoints: Double) -> Int { state.move(upwardPoints: upwardPoints) }
-}

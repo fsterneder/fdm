@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1
+
+- Test real transport behavior, preference migrations, subdivisions, dragging, and all five click voices. Run C sanitizers in CI.
+- Remove obsolete timing and input helpers. Correct the spoken quarter-note description and save clamped tempo changes.
+- Stage and verify fresh bundles, track the build number explicitly, and ship only the ICNS icon.
+
 ## 1.1.0
 
 - Drag up or down anywhere on the main beat-light row to set 1–7 beats per bar.

@@ -8,7 +8,8 @@ let package = Package(
         .target(name: "TempoCore"),
         .target(name: "RealtimeAudio", publicHeadersPath: "include"),
         .executableTarget(name: "Metronom", dependencies: ["TempoCore", "RealtimeAudio"]),
-        .testTarget(name: "TempoCoreTests", dependencies: ["TempoCore"])
+        .testTarget(name: "TempoCoreTests", dependencies: ["TempoCore"]),
+        .testTarget(name: "MetronomTests", dependencies: ["Metronom", "TempoCore", "RealtimeAudio"])
     ],
     cLanguageStandard: .c11
 )
