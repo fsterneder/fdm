@@ -94,14 +94,17 @@ bool FDMEngineSetVoice(FDMEngine *e, uint32_t voice, uint32_t kind, const float 
     return true;
 }
 void FDMEngineConfigure(FDMEngine *e, FDMConfig c) {
+    if (!e) return;
     atomic_store_explicit(&e->requested, pack(c), memory_order_release);
 }
 uint64_t FDMEngineStart(FDMEngine *e) {
+    if (!e) return 0;
     uint64_t epoch = atomic_fetch_add_explicit(&e->epoch, 1, memory_order_acq_rel) + 1;
     atomic_store_explicit(&e->running, true, memory_order_release);
     return epoch;
 }
 void FDMEngineStop(FDMEngine *e) {
+    if (!e) return;
     atomic_store_explicit(&e->running, false, memory_order_release);
     atomic_fetch_add_explicit(&e->epoch, 1, memory_order_acq_rel);
 }
@@ -114,6 +117,7 @@ static void push(FDMEngine *e, FDMBeatEvent event) {
     atomic_store_explicit(&e->writeIndex, w + 1, memory_order_release);
 }
 bool FDMEnginePoll(FDMEngine *e, FDMBeatEvent *event) {
+    if (!e || !event) return false;
     uint32_t r = atomic_load_explicit(&e->readIndex, memory_order_relaxed);
     uint32_t w = atomic_load_explicit(&e->writeIndex, memory_order_acquire);
     if (r == w) return false;
@@ -171,6 +175,11 @@ static void beginBeat(FDMEngine *e, uint64_t hostTime) {
     });
 }
 void FDMEngineRender(FDMEngine *e, float *output, uint32_t frames, uint64_t hostTime, double hostTicksPerFrame) {
+    if (!output || !frames) return;
+    if (!e) {
+        memset(output, 0, sizeof(float) * frames);
+        return;
+    }
     if (!atomic_load_explicit(&e->running, memory_order_acquire)) {
         memset(output, 0, sizeof(float) * frames);
         e->clip = NULL;

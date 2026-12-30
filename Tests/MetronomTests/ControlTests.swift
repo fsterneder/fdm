@@ -1,0 +1,50 @@
+import XCTest
+import AppKit
+import Carbon.HIToolbox
+@testable import Metronom
+
+final class ControlTests: XCTestCase {
+    func testKeyRepeatAndModifiers() {
+        let tap = InstrumentShortcut(code: kVK_ANSI_T, characters: "t", flags: [])
+        let tab = InstrumentShortcut(code: kVK_Tab, characters: "\t", flags: [])
+        let slash = InstrumentShortcut(code: kVK_ANSI_Backslash, characters: "\\", flags: .option)
+        XCTAssertEqual(tap, .tap)
+        XCTAssertEqual(tab, .widget)
+        XCTAssertEqual(slash, .widget)
+        XCTAssertFalse(InstrumentShortcut.tap.repeats)
+        XCTAssertFalse(InstrumentShortcut.widget.repeats)
+        XCTAssertTrue(InstrumentShortcut.tempo(1).repeats)
+        XCTAssertNil(InstrumentShortcut(code: kVK_ANSI_M, characters: "m", flags: .command))
+        XCTAssertEqual(InstrumentShortcut(code: kVK_UpArrow, characters: "", flags: .shift), .gap(1))
+        XCTAssertEqual(InstrumentShortcut(code: kVK_LeftArrow, characters: "", flags: .shift), .sound(-1))
+    }
+
+    @MainActor func testPopoverAndDragShortcutAvailability() async {
+        let suite = "fdm.tests." + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let model = Metronome(defaults: defaults, audio: TestEngine())
+        let windows = WindowModes()
+        windows.showingSettings = true
+        XCTAssertTrue(InstrumentShortcut.tap.enabled(model: model, windows: windows))
+        for action in [InstrumentShortcut.widget, .tempo(1), .transport, .sound(1), .gap(1)] {
+            XCTAssertFalse(action.enabled(model: model, windows: windows))
+        }
+        windows.showingSettings = false
+        model.isDraggingValue = true
+        XCTAssertFalse(InstrumentShortcut.tap.enabled(model: model, windows: windows))
+        XCTAssertFalse(InstrumentShortcut.widget.enabled(model: model, windows: windows))
+    }
+
+    @MainActor func testWidgetMovesOnlyWhenItsScreenDisappears() async {
+        let primary = CGRect(x: 0, y: 30, width: 1200, height: 850)
+        let secondary = CGRect(x: -1200, y: 0, width: 1200, height: 900)
+        let main = CGRect(x: 200, y: 300, width: 512, height: 300)
+        let panel = CGRect(x: -600, y: 20, width: 300, height: 46)
+        XCTAssertNil(WindowModes.replacementOrigin(for: panel, main: main, screens: [primary, secondary]))
+        XCTAssertEqual(WindowModes.replacementOrigin(for: panel, main: main, screens: [primary]),
+                       CGPoint(x: 200, y: 554))
+        XCTAssertEqual(WindowModes.replacementOrigin(for: panel, main: panel, screens: [primary]),
+                       CGPoint(x: 0, y: 30))
+    }
+}

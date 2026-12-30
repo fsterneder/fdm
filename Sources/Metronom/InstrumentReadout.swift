@@ -15,11 +15,16 @@ enum DisplayGeometry {
 }
 
 @MainActor
-struct ModernReadout: View {
+struct InstrumentReadout: View {
     @ObservedObject var model: Metronome
     private var palette: InstrumentPalette { model.theme.palette }
     private var subdivisionText: String { Subdivision.label(model.subdivisions) }
     private var subdivisionIndex: Int { Subdivision.options.firstIndex(of: model.subdivisions) ?? 2 }
+    private func setSubdivision(index: Int) {
+        guard Subdivision.options.indices.contains(index) else { return }
+        let value = Subdivision.options[index]
+        if model.subdivisions != value { model.subdivisions = value }
+    }
     private var gapIndex: Int { GapCycle.options.firstIndex(of: model.gap) ?? 0 }
     @ViewBuilder
     private var gapValue: some View {
@@ -66,9 +71,8 @@ struct ModernReadout: View {
                     .overlay {
                         ValueDragArea(value: subdivisionIndex, bounds: 0...(Subdivision.options.count - 1), pointsPerStep: 12,
                             onSet: { value in
-                                let subdivision = Subdivision.options[value]
-                                if model.subdivisions != subdivision { model.subdivisions = subdivision }
-                            }, onDragState: { model.editingTempo = $0 })
+                                setSubdivision(index: value)
+                            }, onDragState: { model.isDraggingValue = $0 })
                             .frame(width: column, height: 112 * scale)
                             .accessibilityHidden(true)
                     }
@@ -76,6 +80,9 @@ struct ModernReadout: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Subdivision")
                     .accessibilityValue(Subdivision.description(model.subdivisions))
+                    .accessibilityAdjustableAction { direction in
+                        setSubdivision(index: subdivisionIndex + (direction == .increment ? 1 : -1))
+                    }
                     VStack(spacing: 2 * scale) {
                         gapValue
                             .font(.system(size: 52 * scale, weight: .regular))
@@ -88,7 +95,7 @@ struct ModernReadout: View {
                     .overlay {
                         ValueDragArea(value: gapIndex, bounds: 0...(GapCycle.options.count - 1), pointsPerStep: 12,
                             onSet: { setGap(index: $0) },
-                            onDragState: { model.editingTempo = $0 })
+                            onDragState: { model.isDraggingValue = $0 })
                             .frame(width: column, height: 112 * scale)
                             .accessibilityHidden(true)
                     }
@@ -109,7 +116,7 @@ struct ModernReadout: View {
                     .frame(width: rowWidth, height: rowHeight)
                     .overlay {
                         ValueDragArea(value: model.beats, bounds: Metronome.beatRange, pointsPerStep: 12,
-                            onSet: model.setBeats, onDragState: { model.editingTempo = $0 })
+                            onSet: model.setBeats, onDragState: { model.isDraggingValue = $0 })
                             .frame(width: rowWidth, height: rowHeight)
                             .accessibilityHidden(true)
                     }
@@ -197,7 +204,7 @@ struct TempoValue: View {
                 .minimumScaleFactor(0.7).lineLimit(1)
             ValueDragArea(value: model.bpm, bounds: 30...252, pointsPerStep: 3,
                 onSet: { value in if model.bpm != value { model.bpm = value } },
-                onDragState: { model.editingTempo = $0 })
+                onDragState: { model.isDraggingValue = $0 })
                 .frame(width: width, height: height)
                 .accessibilityHidden(true)
         }

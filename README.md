@@ -45,6 +45,8 @@ swift test
 - **↑/↓:** tempo ±1. **←/→:** tempo ±10. **Shift + ↑/↓:** gap. **Shift + ←/→:** previous/next sound. Shift shortcuts work only in the main window.
 - **Tab or &#92;:** switch to the floating widget.
 
+VoiceOver can adjust tempo, subdivision, gap, and beats per bar. While Settings is open, T still taps the tempo. Tab, Space, and the arrow keys stay with the focused controls. Shortcuts pause during drags.
+
 Completed beats stay filled. With Accent enabled, the first indicator keeps the solid Play accent, including while active; other active beats use the current-beat color. Beat-count and accent edits appear immediately; their audio changes follow the boundaries below. The widget shows read-only BPM and beat progress, with a flat expand control. The always-visible speaker button toggles mute; it shows a slash when muted. Silent gap bars keep the normal theme colors, with current and completed beats filled on the lower half, including accented beats.
 
 Tempo, sound, accent, and subdivision changes take effect on the next beat. Beats per bar and gap changes take effect on the next bar, without restarting playback.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+- Adjust subdivision with VoiceOver. Keep T available in Settings and prevent repeated taps or window toggles when keys are held.
+- Restore the active window on Dock reopen and bring an off-screen widget back to a visible display.
+- Separate the model, views, shortcuts, themes, and window management. Document C pointer behavior and test Swift and C limits together.
+
 ## 1.2.0
 
 - Recover active playback on a fresh downbeat after an audio configuration change or wake. Stop and Quit cancel pending restarts.

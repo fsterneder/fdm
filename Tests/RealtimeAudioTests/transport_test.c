@@ -384,14 +384,40 @@ static void gapAndAccentGrid(void) {
     }
 }
 
+static void invalidPointers(void) {
+    assert(!FDMEngineCreate(0, 0) && !FDMEngineCreate(NAN, 0));
+    FDMEngineConfigure(NULL, config());
+    assert(!FDMEngineStart(NULL));
+    FDMEngineStop(NULL);
+    FDMEngineDestroy(NULL);
+    FDMBeatEvent event;
+    assert(!FDMEnginePoll(NULL, &event));
+    float output[] = {1, 2};
+    FDMEngineRender(NULL, output, 2, 0, 1);
+    assert(output[0] == 0 && output[1] == 0);
+    FDMEngine *engine = FDMEngineCreate(48000, 1);
+    assert(engine);
+    assert(!FDMEngineSetVoice(engine, 0, 0, NULL, 1));
+    assert(!FDMEngineSetVoice(engine, 5, 0, output, 2));
+    FDMEngineStart(engine);
+    FDMEngineRender(engine, NULL, 2, 0, 1);
+    FDMEngineRender(engine, output, 0, 0, 1);
+    assert(!FDMEnginePoll(engine, &event));
+    FDMEngineRender(engine, output, 2, 42, 1);
+    assert(!FDMEnginePoll(engine, NULL));
+    assert(FDMEnginePoll(engine, &event) && event.hostTime == 42);
+    FDMEngineDestroy(engine);
+}
+
 int main(void) {
+    invalidPointers();
     meterEditsPreserveGapCycle(); gapAndAccentGrid();
     nextBeatAndBar(); finishCurrentSubdivision(); gapCountdown();
     editsDuringGap(); gapEditAtBar(); randomWholeBars();
     fractionalClock(); stalledUIAndRestart(); coalescedEdits(); concurrentControls(); barSequencePositions();
     cappedMeter();
     sparseNoteModes(); sparseOddMeter(); sparseLiveChanges(); sparseGapBars();
-    puts("Transport: 18 regression scenarios passed.");
+    puts("Transport: 19 regression scenarios passed.");
     return 0;
 }
 
