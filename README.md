@@ -19,7 +19,7 @@ A compact, zero-dependency macOS metronome with round beat lights, tap tempo, su
 
 ### Mouse and drag
 
-- **BPM (`30–252`), Subdivision, Gap:** Drag up or down on any metric column.
+- **BPM (`30–252`), Note, Gap:** Drag up or down on any metric column.
 - **Beats per bar (`1–7`):** Drag up or down anywhere on the main window's beat row.
 - **Right column:** Widget mode, Settings, First-beat Accent, Mute, and Start/Stop.
 - **Settings popover:** **TAP TEMPO** button (flashes on every tap and shows live BPM), **Gap Length** (`1–8` bars), **Sound** (`Click`, `Wood`, `Bright`, `Clave`, `Soft Pulse`), **Theme**, and **Volume**.
@@ -44,7 +44,7 @@ While **Settings** is open, `T` still taps the tempo while `Tab`, `Space`, and a
 ## Playback and visual behavior
 
 - **Beat lights:** Completed beats stay filled. With Accent enabled, beat 1 uses the solid Play accent (including while active) and other active beats use the current-beat color. Beat-count and accent edits preview immediately while audio commits cleanly on the next boundary.
-- **Subdivisions:** `1/1` (one click every four beats), `1/2` (every two beats), `1/4`, `1/8`, `1/8T` (triplets), and `1/16`. Beat lights always advance on every beat.
+- **Note values:** Custom vector note glyphs for whole (`1/1`, one click every four beats), half (`1/2`, every two beats), quarter (`1/4`), beamed eighth (`1/8`), beamed triplet (`1/8T`), and beamed sixteenth (`1/16`). Beat lights always advance on every beat.
 - **Gap practice:** Cycles `Off`, `1`, `2`, `4`, or `Random` audible bars followed by `1–8` silent bars. Small neutral dots below the beat row show bar progress (brightest: current, softer: audible, faint: silent). `Random` chooses a fresh run length each cycle while keeping the audible length hidden until the silent bars begin. In the widget, silent-bar beats half-fill from the bottom in normal theme colors.
 - **Output changes and sleep:** If switching audio outputs or sleeping the Mac interrupts active playback, `fdm` resumes on a fresh downbeat once the output settles. Pressing Stop cancels a pending restart.
 

@@ -27,7 +27,6 @@ enum DisplayGeometry {
 struct InstrumentReadout: View {
     @ObservedObject var model: Metronome
     private var palette: InstrumentPalette { model.theme.palette }
-    private var subdivisionText: String { Subdivision.label(model.subdivisions) }
     private var subdivisionIndex: Int { Subdivision.options.firstIndex(of: model.subdivisions) ?? 2 }
     private func setSubdivision(index: Int) {
         guard Subdivision.options.indices.contains(index) else { return }
@@ -72,12 +71,9 @@ struct InstrumentReadout: View {
                     }
                     .frame(width: column)
                     VStack(spacing: 4 * scale) {
-                        Text(subdivisionText)
-                            .font(.system(size: 52 * scale, weight: .regular))
-                            .monospacedDigit().foregroundColor(palette.beat)
-                            .minimumScaleFactor(0.6).lineLimit(1)
+                        NoteGlyph(subdivision: model.subdivisions, scale: scale, color: palette.beat)
                             .frame(width: column - 4 * scale, height: 72 * scale)
-                        caption("SUBDIVISION", scale: scale)
+                        caption("NOTE", scale: scale)
                     }
                     .frame(width: column)
                     .overlay {
@@ -88,9 +84,9 @@ struct InstrumentReadout: View {
                             .frame(width: column, height: 90 * scale)
                             .accessibilityHidden(true)
                     }
-                    .help("Drag up/down to change subdivision.")
+                    .help("Drag up/down to change note value.")
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Subdivision")
+                    .accessibilityLabel("Note")
                     .accessibilityValue(Subdivision.description(model.subdivisions))
                     .accessibilityAdjustableAction { direction in
                         setSubdivision(index: subdivisionIndex + (direction == .increment ? 1 : -1))

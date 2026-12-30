@@ -3,10 +3,16 @@
 <circle cx="15" cy="14" r="4" fill="#FF5F57"/><circle cx="29" cy="14" r="4" fill="#FEBC2E"/><circle cx="43" cy="14" r="4" fill="#28C840"/>
 <g font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
 <text x="88" y="106" text-anchor="middle" font-size="60" fill="#BD93F9">80</text>
-<text x="208" y="103" text-anchor="middle" font-size="52" fill="#FFB86C">1/8</text>
+<g fill="#FFB86C">
+<ellipse cx="194.5" cy="100.5" rx="7.75" ry="5.6" transform="rotate(-24 194.5 100.5)"/>
+<ellipse cx="220.5" cy="100.5" rx="7.75" ry="5.6" transform="rotate(-24 220.5 100.5)"/>
+<rect x="199.5" y="61" width="2.4" height="39"/>
+<rect x="225.5" y="61" width="2.4" height="39"/>
+<rect x="199.5" y="61" width="28.4" height="5" rx=".8"/>
+</g>
 <text x="328" y="106" text-anchor="middle" font-size="60" fill="#FF79C6">2</text>
 <g font-size="10" letter-spacing="1.4" text-anchor="middle" fill="#F8F8F2" opacity=".65">
-<text x="88" y="134">BPM</text><text x="208" y="134">SUBDIVISION</text><text x="328" y="134">GAP</text>
+<text x="88" y="134">BPM</text><text x="208" y="134">NOTE</text><text x="328" y="134">GAP</text>
 </g>
 <circle cx="64" cy="200" r="36" fill="#50FA7B"/><circle cx="160" cy="200" r="36" fill="#F8F8F2"/><circle cx="256" cy="200" r="36" fill="#8BE9FD"/>
 <circle cx="352" cy="200" r="34.75" fill="none" stroke="#F8F8F2" stroke-width="2.5"/>

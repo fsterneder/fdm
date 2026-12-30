@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.0
+
+- Replace text subdivision fractions (`1/1`–`1/16`) with custom vector musical note glyphs optically matched to the 60 pt BPM and Gap numerals.
+- Rename the middle metric caption and accessibility label from Subdivision to Note.
+
 ## 1.6.0
 
 - Remember the floating widget's position across launches, relocating it onto a visible screen if an external display is no longer connected.
