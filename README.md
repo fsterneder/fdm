@@ -1,15 +1,56 @@
 # fdm
 
-A compact macOS metronome with round beat lights, tap tempo, subdivisions, gap practice, five sounds, and IDE/Vim themes.
+A compact, zero-dependency macOS metronome with round beat lights, tap tempo, subdivisions, gap practice, five synthesized sounds, a floating widget, and 12 IDE/Vim themes.
 
 <img src="docs/images/fdm.svg" alt="Dracula interface preview" width="396">
 
 <img src="docs/images/widget.svg" alt="Compact widget preview" width="306">
 
+## Highlights
+
+- **Real-time C11 audio core:** Lock-free, sample-accurate click synthesis with zero bundled audio files and zero third-party dependencies.
+- **Seamless live edits:** Tempo, subdivision, sound, and accent changes apply on the next beat; meter and gap changes apply on the next bar without restarting playback.
+- **Gap practice:** Alternate 1, 2, 4, or random audible bars with 1–8 silent bars to train internal time.
+- **Compact floating widget:** Stays above other apps and across Spaces, remembers its position across launches, and automatically moves back onto a visible display if a monitor disconnects.
+- **12 editor themes:** Adapts the main window, widget, and live Dock icon to classic IDE/Vim palettes (Finder keeps the Default icon). See [theme palette sources](docs/themes.md).
+- **Accessible by design:** Full VoiceOver support for tempo, subdivision, gap, and beats per bar.
+
+## Controls
+
+### Mouse and drag
+
+- **BPM (`30–252`), Subdivision, Gap:** Drag up or down on any metric column.
+- **Beats per bar (`1–7`):** Drag up or down anywhere on the main window's beat row.
+- **Right column:** Widget mode, Settings, First-beat Accent, Mute, and Start/Stop.
+- **Settings popover:** **TAP TEMPO** button (flashes on every tap and shows live BPM), **Gap Length** (`1–8` bars), **Sound** (`Click`, `Wood`, `Bright`, `Clave`, `Soft Pulse`), **Theme**, and **Volume**.
+- **Floating widget:** Drag the background to reposition, click the speaker to mute/unmute, or click expand to return to the main window.
+
+### Keyboard shortcuts
+
+| Key | Action | Scope |
+|---|---|---|
+| `Space` | Start / Stop | Main & widget |
+| `T` | Tap tempo | Main, widget, & Settings |
+| `M` | Mute / Unmute | Main & widget |
+| `A` | First-beat accent on / off | Main & widget |
+| `↑` / `↓` | Tempo ±1 BPM | Main & widget |
+| `←` / `→` | Tempo ±10 BPM | Main & widget |
+| `Shift + ↑` / `↓` | Increase / decrease Gap | Main window only |
+| `Shift + ←` / `→` | Previous / next sound | Main window only |
+| `Tab` or `\` | Toggle floating widget | Main & widget |
+
+While **Settings** is open, `T` still taps the tempo while `Tab`, `Space`, and arrow keys stay with focused controls. Shortcuts pause automatically during value drags. Closing the main window quits the app.
+
+## Playback and visual behavior
+
+- **Beat lights:** Completed beats stay filled. With Accent enabled, beat 1 uses the solid Play accent (including while active) and other active beats use the current-beat color. Beat-count and accent edits preview immediately while audio commits cleanly on the next boundary.
+- **Subdivisions:** `1/1` (one click every four beats), `1/2` (every two beats), `1/4`, `1/8`, `1/8T` (triplets), and `1/16`. Beat lights always advance on every beat.
+- **Gap practice:** Cycles `Off`, `1`, `2`, `4`, or `Random` audible bars followed by `1–8` silent bars. Small neutral dots below the beat row show bar progress (brightest: current, softer: audible, faint: silent). `Random` chooses a fresh run length each cycle while keeping the audible length hidden until the silent bars begin. In the widget, silent-bar beats half-fill from the bottom in normal theme colors.
+- **Output changes and sleep:** If switching audio outputs or sleeping the Mac interrupts active playback, `fdm` resumes on a fresh downbeat once the output settles. Pressing Stop cancels a pending restart.
+
 ## Build and run
 
-Requires macOS 13+ and Apple Command Line Tools with Swift 5.9+. Full Xcode is optional.
-The packaged build targets Apple Silicon. Local builds target the architecture of the build Mac.
+Requires **macOS 13+** and Apple Command Line Tools with **Swift 5.9+**. Full Xcode is optional for building and running the C transport tests, and required for `swift test` (`XCTest`). Packaged builds target Apple Silicon; local builds target your Mac's architecture.
 
 ```sh
 xcode-select --install
@@ -17,54 +58,23 @@ bash scripts/build.sh
 open dist/fdm.app
 ```
 
-For a public download, set `FDM_SIGNING_IDENTITY` to a Developer ID Application
-identity and `FDM_NOTARY_PROFILE` to a stored `notarytool` keychain profile
-before running the build script. The script staples the notarization ticket
-before creating the release ZIP.
-
-Set the release in [VERSION](VERSION) and increment [BUILD_NUMBER](BUILD_NUMBER) for each build you distribute. Commit both files and [CHANGELOG.md](CHANGELOG.md) with every new version. See the [release checklist](TODO.md#manual-checklist-for-every-release).
-
 ## Tests
-
-Apple Command Line Tools can build the app and run the C transport suite. The Swift tests use XCTest and require full Xcode selected as the developer directory.
 
 ```sh
 bash scripts/test-transport.sh
 bash scripts/test-transport.sh thread
 bash scripts/test-transport.sh address,undefined
-swift test
+swift test -Xswiftc -strict-concurrency=complete
 ```
 
-## Controls
+## Releases and signing
 
-- **BPM / subdivision / gap:** drag up/down. Gap cycles Off, 1, 2, 4, Random audible bars.
-- **Beat lights:** drag up or down anywhere on the main window’s beat row to change beats per bar (1–7).
-- **Right column:** Widget, Settings, Accent, Mute, and Start/Stop.
-- **Settings:** tap **TAP TEMPO** in time to set the tempo. Its border flashes on each tap and the current BPM appears below the label. Gap Length (1–8 bars), Sound, Theme, and volume are also here.
-- **Space:** Start/Stop. **T:** tap. **M:** mute. **A:** accent.
-- **↑/↓:** tempo ±1. **←/→:** tempo ±10. **Shift + ↑/↓:** gap. **Shift + ←/→:** previous/next sound. Shift shortcuts work only in the main window.
-- **Tab or &#92;:** switch to the floating widget.
+For signed and notarized direct downloads, set `FDM_SIGNING_IDENTITY` (Developer ID Application identity) and `FDM_NOTARY_PROFILE` (stored `notarytool` keychain profile) before running `bash scripts/build.sh`. The script staples and validates the notarization ticket before zipping `dist/fdm-<version>.zip`.
 
-VoiceOver can adjust tempo, subdivision, gap, and beats per bar. While Settings is open, T still taps the tempo. Tab, Space, and the arrow keys stay with the focused controls. Shortcuts pause during drags.
+Set the version in [VERSION](VERSION) and increment [BUILD_NUMBER](BUILD_NUMBER) for every distributed build. **Commit changes to Git after every new version**, including updates to [VERSION](VERSION), [BUILD_NUMBER](BUILD_NUMBER), and [CHANGELOG.md](CHANGELOG.md). Pushing a matching `v<version>` tag triggers the GitHub Release workflow (`.github/workflows/release.yml`), which builds the archive and generates a Homebrew cask via `scripts/make-cask.sh`. See the [release checklist](TODO.md#manual-checklist-for-every-release).
 
-Completed beats stay filled. With Accent enabled, the first indicator keeps the solid Play accent, including while active; other active beats use the current-beat color. Beat-count and accent edits appear immediately; their audio changes follow the boundaries below. The widget shows read-only BPM and beat progress, with a flat expand control. The always-visible speaker button toggles mute; it shows a slash when muted. Silent gap bars keep the normal theme colors, with current and completed beats filled on the lower half, including accented beats.
-
-Tempo, sound, accent, and subdivision changes take effect on the next beat. Beats per bar and gap changes take effect on the next bar, without restarting playback.
-
-Subdivision includes **1/1** (one click every four beats) and **1/2** (every two), followed by 1/4, 1/8, triplets, and 1/16. Beat lights always advance on every beat.
-
-If an output change interrupts playback or the Mac sleeps, fdm restarts on a fresh downbeat when the output returns. Stop cancels a pending restart. If the device is unavailable, choose an output and press Play again.
-
-## Gap practice
-
-Play 1, 2, or 4 audible bars, then 1–8 silent bars. **Random** chooses a fresh audible run length each cycle. The Gap value always shows the selected interval; the dot row shows progress through audible and silent bars.
-
-When Gap is on, small neutral dots below the beats show the bar sequence: current brightest, audible softer, silent faint. Random keeps its audible run hidden, then shows progress through the silent bars.
-
-Existing beat-based gap lengths round up to whole bars. Accent is independent of meter. Closing the main window quits the app.
-
-The Dock icon follows the selected theme; Finder uses Default. Homebrew installation is not published yet. See [CHANGELOG.md](CHANGELOG.md) and [theme palette sources](docs/themes.md).
+Homebrew installation is not published yet. See [CHANGELOG.md](CHANGELOG.md) for full version history.
 
 ## License
 
-fdm is licensed under the [BSD Zero Clause License (0BSD)](LICENSE).
+`fdm` is licensed under the [BSD Zero Clause License (0BSD)](LICENSE).
