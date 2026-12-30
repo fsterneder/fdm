@@ -3,15 +3,24 @@ import AppKit
 import TempoCore
 
 enum DisplayGeometry {
-    static let width: CGFloat = 420
-    static let mainHeight: CGFloat = 234
-    static let mainBeatDiameter: CGFloat = 68
+    static let width: CGFloat = 360
+    static let mainHeight: CGFloat = 210
+    static let mainBeatDiameter: CGFloat = 72
     static let mainBeatSpacing: CGFloat = 24
-    // Match the outer metric centers to beats 1 and 4 of the reference row.
-    static let metricColumnWidth: CGFloat = 1.5 * (mainBeatDiameter + mainBeatSpacing)
+    static let metricColumnWidth: CGFloat = width / 3
     static let widgetScale: CGFloat = 1.15
     static let widgetWidth: CGFloat = 266 * widgetScale
     static let widgetHeight: CGFloat = 40 * widgetScale
+
+    // Keep 4, 5, 6, and 7 beats filling the exact same horizontal span.
+    static func beatSpacing(for count: Int) -> CGFloat {
+        switch count {
+        case 5: return 14
+        case 6: return 12
+        case 7: return 10
+        default: return mainBeatSpacing
+        }
+    }
 }
 
 @MainActor
@@ -27,14 +36,17 @@ struct InstrumentReadout: View {
     }
     private var gapIndex: Int { GapCycle.options.firstIndex(of: model.gap) ?? 0 }
     @ViewBuilder
-    private var gapValue: some View {
+    private func gapValue(scale: CGFloat) -> some View {
         if model.gap == GapCycle.random {
             Image(systemName: "shuffle")
+                .font(.system(size: 52 * scale, weight: .regular))
         } else if model.gap == 0 {
             Image(systemName: "circle.slash")
-                .font(.system(size: 26, weight: .regular))
+                .font(.system(size: 36 * scale, weight: .light))
         } else {
-            Text(String(model.gap)).monospacedDigit()
+            Text(String(model.gap))
+                .font(.system(size: 60 * scale, weight: .regular))
+                .monospacedDigit()
         }
     }
     private var gapDescription: String {
@@ -54,17 +66,17 @@ struct InstrumentReadout: View {
             let column = DisplayGeometry.metricColumnWidth * scale
             VStack(spacing: 0) {
                 HStack(spacing: 0) {
-                    VStack(spacing: 2 * scale) {
-                        TempoValue(model: model, fontSize: 68 * scale, width: column, height: 94 * scale)
+                    VStack(spacing: 4 * scale) {
+                        TempoValue(model: model, fontSize: 60 * scale, width: column, height: 72 * scale)
                         caption("BPM", scale: scale)
                     }
                     .frame(width: column)
-                    VStack(spacing: 2 * scale) {
+                    VStack(spacing: 4 * scale) {
                         Text(subdivisionText)
                             .font(.system(size: 52 * scale, weight: .regular))
                             .monospacedDigit().foregroundColor(palette.beat)
                             .minimumScaleFactor(0.6).lineLimit(1)
-                            .frame(width: column - 8 * scale, height: 94 * scale)
+                            .frame(width: column - 4 * scale, height: 72 * scale)
                         caption("SUBDIVISION", scale: scale)
                     }
                     .frame(width: column)
@@ -73,7 +85,7 @@ struct InstrumentReadout: View {
                             onSet: { value in
                                 setSubdivision(index: value)
                             }, onDragState: { model.isDraggingValue = $0 })
-                            .frame(width: column, height: 112 * scale)
+                            .frame(width: column, height: 90 * scale)
                             .accessibilityHidden(true)
                     }
                     .help("Drag up/down to change subdivision.")
@@ -83,12 +95,11 @@ struct InstrumentReadout: View {
                     .accessibilityAdjustableAction { direction in
                         setSubdivision(index: subdivisionIndex + (direction == .increment ? 1 : -1))
                     }
-                    VStack(spacing: 2 * scale) {
-                        gapValue
-                            .font(.system(size: 52 * scale, weight: .regular))
+                    VStack(spacing: 4 * scale) {
+                        gapValue(scale: scale)
                             .foregroundColor(palette.gap)
                             .minimumScaleFactor(0.6).lineLimit(1)
-                            .frame(width: column - 8 * scale, height: 94 * scale)
+                            .frame(width: column - 4 * scale, height: 72 * scale)
                         caption("GAP", scale: scale)
                     }
                     .frame(width: column)
@@ -96,7 +107,7 @@ struct InstrumentReadout: View {
                         ValueDragArea(value: gapIndex, bounds: 0...(GapCycle.options.count - 1), pointsPerStep: 12,
                             onSet: { setGap(index: $0) },
                             onDragState: { model.isDraggingValue = $0 })
-                            .frame(width: column, height: 112 * scale)
+                            .frame(width: column, height: 90 * scale)
                             .accessibilityHidden(true)
                     }
                     .help("\(gapDescription). Drag up/down: Off, 1, 2, 4, Random.")
@@ -107,12 +118,12 @@ struct InstrumentReadout: View {
                         setGap(index: gapIndex + (direction == .increment ? 1 : -1))
                     }
                 }
-                .frame(width: DisplayGeometry.width * scale, height: 112 * scale)
-                .padding(.bottom, 28 * scale)
+                .frame(width: DisplayGeometry.width * scale, height: 90 * scale)
+                .padding(.bottom, 26 * scale)
                 let rowWidth = DisplayGeometry.width * scale
                 let rowHeight = DisplayGeometry.mainBeatDiameter * scale
                 BeatLights(model: model, width: rowWidth, maxDiameter: rowHeight,
-                           spacing: DisplayGeometry.mainBeatSpacing * scale)
+                           spacing: DisplayGeometry.beatSpacing(for: model.beats) * scale)
                     .frame(width: rowWidth, height: rowHeight)
                     .overlay {
                         ValueDragArea(value: model.beats, bounds: Metronome.beatRange, pointsPerStep: 12,
@@ -133,7 +144,7 @@ struct InstrumentReadout: View {
                     .overlay {
                         if model.gap != 0 { BarSequenceDots(model: model, scale: scale) }
                     }
-                    .padding(.top, 18 * scale)
+                    .padding(.top, 14 * scale)
             }
             .frame(width: geometry.size.width, height: geometry.size.height, alignment: .top)
         }
@@ -141,7 +152,7 @@ struct InstrumentReadout: View {
     private func caption(_ title: String, scale: CGFloat) -> some View {
         Text(title).font(.system(size: 10 * scale, weight: .medium))
             .tracking(1.4 * scale).foregroundColor(palette.neutral.opacity(0.65))
-            .lineLimit(1).frame(height: 16 * scale)
+            .lineLimit(1).frame(height: 14 * scale)
     }
 }
 
@@ -226,6 +237,7 @@ private struct BeatLights: View {
     let width: CGFloat
     let maxDiameter: CGFloat
     let spacing: CGFloat
+    var denseSpacing: CGFloat?
     var outlineOpacity: Double = 1
     var halfFillSilentBars = false
     var body: some View {
@@ -238,7 +250,7 @@ private struct BeatLights: View {
         let beatTime = model.beatTime
         let bpm = model.playbackBPM
         let palette = model.theme.palette
-        let gap = count > 4 ? spacing / 2 : spacing
+        let gap = count > 4 ? (denseSpacing ?? spacing) : spacing
         let diameter = min(maxDiameter, (width - CGFloat(count - 1) * gap) / CGFloat(count))
         return TimelineView(.animation(minimumInterval: 1.0 / 30, paused: count != 1 || !playing)) { timeline in
             let elapsed = max(0, timeline.date.timeIntervalSinceReferenceDate - beatTime)
@@ -286,7 +298,7 @@ struct CompactReadout: View {
             }
             .fixedSize(horizontal: true, vertical: false)
             .frame(width: 72, height: 32)
-            BeatLights(model: model, width: beatWidth, maxDiameter: 20, spacing: 5, outlineOpacity: 0.8, halfFillSilentBars: true)
+            BeatLights(model: model, width: beatWidth, maxDiameter: 20, spacing: 5, denseSpacing: 2.5, outlineOpacity: 0.8, halfFillSilentBars: true)
                 .frame(width: beatWidth, height: 32)
         }
         .frame(width: 186, height: 32)

@@ -47,4 +47,14 @@ final class ControlTests: XCTestCase {
         XCTAssertEqual(WindowModes.replacementOrigin(for: panel, main: panel, screens: [primary]),
                        CGPoint(x: 0, y: 30))
     }
+
+    func testFourThroughSevenBeatsFillTheSameSpan() {
+        for count in 4...7 {
+            let gap = DisplayGeometry.beatSpacing(for: count)
+            let diameter = min(DisplayGeometry.mainBeatDiameter,
+                               (DisplayGeometry.width - CGFloat(count - 1) * gap) / CGFloat(count))
+            let total = CGFloat(count) * diameter + CGFloat(count - 1) * gap
+            XCTAssertEqual(total, DisplayGeometry.width, accuracy: 0.001)
+        }
+    }
 }

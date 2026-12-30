@@ -7,12 +7,12 @@ struct InstrumentView: View {
     @ObservedObject var windows: WindowModes
     private var palette: InstrumentPalette { model.theme.palette }
     var body: some View {
-        HStack(alignment: .center, spacing: 16) {
+        HStack(alignment: .center, spacing: 24) {
             InstrumentReadout(model: model)
                 .frame(width: DisplayGeometry.width, height: DisplayGeometry.mainHeight)
             controls
         }
-        .padding(.horizontal, 20).padding(.top, 20).padding(.bottom, 24)
+        .padding(.leading, 28).padding(.trailing, 20).padding(.top, 20).padding(.bottom, 18)
         .background(palette.background, ignoresSafeAreaEdges: [])
         .preferredColorScheme(model.theme.colorScheme)
         .alert("Audio unavailable", isPresented: Binding(
@@ -22,7 +22,7 @@ struct InstrumentView: View {
         } message: { Text(model.error ?? "") }
     }
     private var controls: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 7) {
             Button(action: windows.showWidget) {
                 Image(systemName: "arrow.down.right.and.arrow.up.left")
                     .font(.system(size: 18, weight: .medium)).frame(width: 36, height: 32)
@@ -72,6 +72,6 @@ struct InstrumentView: View {
             .help("Start / Stop (Space)")
             .accessibilityLabel(model.playing ? "Stop metronome" : "Start metronome")
         }
-        .frame(width: 36, height: DisplayGeometry.mainHeight)
+        .frame(width: 36, height: DisplayGeometry.mainHeight, alignment: .top)
     }
 }

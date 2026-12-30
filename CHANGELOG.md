@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0
+
+- Balance main-window spacing across a fixed 360 pt readout span so 4, 5, 6, and 7 beats all occupy the exact same horizontal footprint.
+- Equalize the optical height of BPM (60 pt), Subdivision (52 pt), and Gap (60 pt numeric, 52 pt shuffle, 36 pt light off symbol) and tuck captions closer beneath their values.
+- Align the unified right control column to the 188 pt height of the metrics and beat lights.
+
 ## 1.3.0
 
 - Adjust subdivision with VoiceOver. Keep T available in Settings and prevent repeated taps or window toggles when keys are held.
