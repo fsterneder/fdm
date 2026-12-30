@@ -14,6 +14,7 @@ struct MetronomApp: App {
         WindowGroup("fdm") {
             InstrumentView(model: model, showWidget: { windows.showWidget() })
                 .background(WindowBridge(windows: windows, model: model))
+                .onAppear { lifecycle.model = model }
                 .environment(\.instrumentTheme, model.theme)
         }
         .windowStyle(.titleBar)
@@ -54,6 +55,12 @@ struct MetronomApp: App {
 
 @MainActor
 final class AppLifecycle: NSObject, NSApplicationDelegate {
+    weak var model: Metronome?
+
+    func applicationWillTerminate(_ notification: Notification) {
+        model?.stop()
+    }
+
     // A hidden instrument is normal in widget mode. Quit only on an explicit close.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 }
@@ -126,6 +133,8 @@ final class Metronome: ObservableObject {
     private let defaults: UserDefaults
     private let audio: PlaybackEngine
     private var timer: Timer?
+    private(set) var recovery: Task<Void, Never>?
+    private var sleeping = false
     private var epoch: UInt64 = 0
     private var pendingBeat: RenderedBeat?
     private var tapper = TapTempo()
@@ -155,6 +164,7 @@ final class Metronome: ObservableObject {
         let savedGap = defaults.integer(forKey: "gap")
         gap = GapCycle.options.contains(savedGap) ? savedGap : 0
         self.audio.volume = Float(volume)
+        self.audio.onInterruption = { [weak self] event in self?.handle(event) }
         // Persist the migration so a new one-beat meter is never mistaken for legacy No Accent.
         defaults.set(pattern.beats, forKey: "beats")
         defaults.set(pattern.accent, forKey: "accent")
@@ -190,32 +200,70 @@ final class Metronome: ObservableObject {
     }
     private func updatePlayback() { audio.configure(requestedConfiguration) }
     func start() {
-        guard !playing else { return }
+        guard !playing, !sleeping else { return }
+        error = nil
+        beginPlayback()
+    }
+
+    private func beginPlayback() {
         updatePlayback()
         do {
             epoch = try audio.start()
-            snapshot = nil
-            pendingBeat = nil
             playing = true
             activity = ProcessInfo.processInfo.beginActivity(
                 options: [.userInitiated, .idleSystemSleepDisabled], reason: "Playing metronome")
-            timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60, repeats: true) { [weak self] _ in
+            let timer = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] _ in
                 Task { @MainActor in self?.refreshDisplay() }
             }
-            if let timer { RunLoop.main.add(timer, forMode: .common) }
+            RunLoop.main.add(timer, forMode: .common)
+            self.timer = timer
         } catch {
+            let action = playing ? "resume" : "start"
             stop()
-            self.error = "Audio could not start: \(error.localizedDescription)"
+            self.error = "Audio could not \(action): \(error.localizedDescription)"
         }
     }
-    func stop() {
+
+    private func handle(_ event: AudioInterruption) {
+        switch event {
+        case .willSleep:
+            sleeping = true
+        case .didWake:
+            guard sleeping else { return }
+            sleeping = false
+        case .configurationChanged:
+            guard !sleeping else { return }
+        }
+        guard playing else { return }
+        // Keep Stop available while the new output settles. Resume on a fresh downbeat.
+        suspendPlayback()
+        guard !sleeping else { return }
+        recovery = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(200))
+            guard !Task.isCancelled, let self, self.playing, !self.sleeping else { return }
+            self.recovery = nil
+            self.beginPlayback()
+        }
+    }
+
+    private func suspendPlayback() {
+        recovery?.cancel()
+        recovery = nil
+        timer?.invalidate()
+        timer = nil
         audio.stop()
-        timer?.invalidate(); timer = nil
-        playing = false; snapshot = nil; pendingBeat = nil
+        snapshot = nil
+        pendingBeat = nil
         if let activity { ProcessInfo.processInfo.endActivity(activity); self.activity = nil }
     }
+
+    func stop() {
+        playing = false
+        suspendPlayback()
+    }
+
     private func refreshDisplay() {
-        guard playing else { return }
+        guard playing, timer != nil else { return }
         let now = mach_absolute_time()
         var latest: RenderedBeat?
         while let event = pendingBeat ?? audio.poll() {

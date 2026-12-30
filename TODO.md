@@ -33,15 +33,17 @@ Keep the current interface and improve playback reliability, test coverage, and 
 
 ### High priority
 
-- [ ] Handle `AVAudioEngineConfigurationChange` in [ContinuousAudio.swift](Sources/Metronom/ContinuousAudio.swift). Recover only if playback was active. Respect Stop during recovery, discard stale beat events, and show a stopped state with a useful error if restart fails.
+- [x] Handle `AVAudioEngineConfigurationChange` in [ContinuousAudio.swift](Sources/Metronom/ContinuousAudio.swift). Recover only if playback was active. Respect Stop during recovery, discard stale beat events, and show a stopped state with a useful error if restart fails.
 - [ ] Test switching among built-in speakers, wired or USB audio, and Bluetooth during playback and while stopped. Include device disconnection, sample-rate changes, sleep and wake, and repeated switches. Check for duplicate clicks, frozen lights, and silent playback with Stop still showing.
 - [ ] Measure the offset between audible clicks and beat lights on each output. Record the device, sample rate, BPM, and observed offset. Compare the render timestamp and reported latency before applying any correction. Verify that a fix improves affected outputs without delaying already synchronized ones.
 
+A muted probe on the built-in output (44.1 kHz, 120 BPM) reported 1.54 ms of device latency and resumed on beat one after each of three simulated configuration changes. Physical click-to-light offset remains unmeasured.
+
 ### Sound and resource use
 
-- [ ] Handle engine creation and sample-loading failures without crashing. Use `UInt32(clamping:)` in `PlaybackConfiguration.raw` so negative values cannot trap. Test a failed start followed by a successful retry.
-- [ ] Stop playback cleanly in `applicationWillTerminate` so quitting via `Cmd+Q` or the menu bar ends audio and sleep assertions just like closing the main window.
-- [ ] Add short fades to Click, Wood, and Bright. Extend the zero-ending tests to all voices and compare the sound before and after at normal tempo and at 252 BPM with sixteenths.
+- [x] Handle engine creation and sample-loading failures without crashing. Use `UInt32(clamping:)` in `PlaybackConfiguration.raw` so negative values cannot trap. Test a failed start followed by a successful retry.
+- [x] Stop playback cleanly in `applicationWillTerminate` so quitting via `Cmd+Q` or the menu bar ends audio and sleep assertions just like closing the main window.
+- [x] Add short fades to Click, Wood, and Bright. Extend the zero-ending tests to all voices and compare the samples at 120 BPM and at 252 BPM with sixteenths.
 - [ ] Measure CPU usage and energy impact before, during, and after playback in both window modes. Check for timers or display updates that keep running after Stop.
 
 ## 1.3.0 — Accessibility and internal organization

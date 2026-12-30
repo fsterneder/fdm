@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+
+- Recover active playback on a fresh downbeat after an audio configuration change or wake. Stop and Quit cancel pending restarts.
+- Report audio setup failures, clamp values at the C boundary, and allow retrying playback.
+- Fade the last two milliseconds of Click, Wood, and Bright to zero.
+
 ## 1.1.1
 
 - Test real transport behavior, preference migrations, subdivisions, dragging, and all five click voices. Run C sanitizers in CI.

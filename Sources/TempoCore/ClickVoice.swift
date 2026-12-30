@@ -33,7 +33,9 @@ public enum ClickVoice: Int, CaseIterable {
                 let decay = exp(-t * (self == .wood ? 230 : 160))
                 let fundamental = sin(2 * .pi * frequency * t)
                 let overtone = self == .wood ? 0.45 * sin(2 * .pi * frequency * 2.7 * t) : 0
-                wave = (fundamental + overtone) * attack * decay
+                // Taper only the last two milliseconds, leaving the attack unchanged.
+                let release = min(1, Double(count - 1 - index) / (sampleRate * 0.002))
+                wave = (fundamental + overtone) * attack * decay * release
             case .clave:
                 let frequency = [2450.0, 1850.0, 1500.0][kind]
                 let attack = min(1, t / 0.00025)

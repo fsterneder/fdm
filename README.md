@@ -51,6 +51,8 @@ Tempo, sound, accent, and subdivision changes take effect on the next beat. Beat
 
 Subdivision includes **1/1** (one click every four beats) and **1/2** (every two), followed by 1/4, 1/8, triplets, and 1/16. Beat lights always advance on every beat.
 
+If an output change interrupts playback or the Mac sleeps, fdm restarts on a fresh downbeat when the output returns. Stop cancels a pending restart. If the device is unavailable, choose an output and press Play again.
+
 ## Gap practice
 
 Play 1, 2, or 4 audible bars, then 1–8 silent bars. **Random** chooses a fresh audible run length each cycle. The Gap value always shows the selected interval; the dot row shows progress through audible and silent bars.

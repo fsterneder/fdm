@@ -18,9 +18,7 @@ final class ClickVoiceTests: XCTestCase {
                     XCTAssertFalse(samples.isEmpty)
                     XCTAssertLessThan(Double(samples.count), interval)
                     XCTAssertEqual(samples.first!, 0, accuracy: 0.000001)
-                    if voice == .clave || voice == .softPulse {
-                        XCTAssertEqual(samples.last!, 0, accuracy: 0.000001)
-                    }
+                    XCTAssertEqual(samples.last!, 0, accuracy: 0.000001)
                     XCTAssertTrue(samples.allSatisfy { $0.isFinite && abs($0) < 1 })
                     XCTAssertTrue(samples.contains { abs($0) > 0.01 })
                 }
