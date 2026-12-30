@@ -16,6 +16,7 @@ struct MetronomApp: App {
                 .background(WindowBridge(windows: windows, model: model))
                 .environment(\.instrumentTheme, model.theme)
         }
+        .windowStyle(.titleBar)
         .windowResizability(.contentSize)
         .commands {
             // Keep one instrument window; widget mode uses a companion panel.
@@ -493,7 +494,7 @@ struct InstrumentView: View {
             controls
         }
         .padding(.horizontal, 20).padding(.top, 20).padding(.bottom, 24)
-        .background(palette.background)
+        .background(palette.background, ignoresSafeAreaEdges: [])
         .preferredColorScheme(model.theme.colorScheme)
         .alert("Audio unavailable", isPresented: Binding(
             get: { model.error != nil }, set: { if !$0 { model.error = nil } }
@@ -668,9 +669,6 @@ final class WindowModes: ObservableObject {
     func attach(window: NSWindow, model: Metronome) {
         guard mainWindow !== window else { return }
         mainWindow = window
-        window.titleVisibility = .hidden
-        window.titlebarAppearsTransparent = true
-        window.toolbarStyle = .unifiedCompact
         window.isReleasedWhenClosed = false
         self.model = model
         // Apply the saved theme on launch; later theme changes refresh the Dock immediately.

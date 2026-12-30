@@ -9,12 +9,18 @@ A compact macOS metronome with round beat lights, tap tempo, subdivisions, gap p
 ## Build and run
 
 Requires macOS 13+ and Apple Command Line Tools with Swift 5.9+. Full Xcode is optional.
+The packaged build targets Apple Silicon. Local builds target the architecture of the build Mac.
 
 ```sh
 xcode-select --install
 bash scripts/build.sh
 open dist/fdm.app
 ```
+
+For a public download, set `FDM_SIGNING_IDENTITY` to a Developer ID Application
+identity and `FDM_NOTARY_PROFILE` to a stored `notarytool` keychain profile
+before running the build script. The script staples the notarization ticket
+before creating the release ZIP.
 
 ## Controls
 

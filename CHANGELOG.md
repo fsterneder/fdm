@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0
+
+- Use one release version for the app bundle, ZIP, CI artifact, and Homebrew cask.
+- Add Developer ID signing and notarization support for direct downloads.
+
 ## 0.18.5
 
 - Remap Shift + Up/Down to increase/decrease Gap.
