@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.0
+
+- Remember the floating widget's position across launches, relocating it onto a visible screen if an external display is no longer connected.
+- Enforce Swift strict concurrency checking in CI, validate Homebrew cask generation, and add a tagged GitHub Release workflow.
+
 ## 1.5.0
 
 - Balance main-window spacing across a fixed 360 pt readout span so 4, 5, 6, and 7 beats all occupy the exact same horizontal footprint.

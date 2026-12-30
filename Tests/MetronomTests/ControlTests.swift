@@ -57,4 +57,29 @@ final class ControlTests: XCTestCase {
             XCTAssertEqual(total, DisplayGeometry.width, accuracy: 0.001)
         }
     }
+
+    @MainActor func testWidgetPositionPersistenceAndValidation() async {
+        let suite = "fdm.tests." + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let first = WindowModes(defaults: defaults)
+        XCTAssertNil(first.savedWidgetOrigin)
+
+        first.saveWidgetOrigin(CGPoint(x: 420, y: 680))
+        first.saveWidgetOrigin(CGPoint(x: CGFloat.nan, y: 100))
+        first.saveWidgetOrigin(CGPoint(x: 100, y: CGFloat.infinity))
+
+        let restored = WindowModes(defaults: defaults)
+        XCTAssertEqual(restored.savedWidgetOrigin, CGPoint(x: 420, y: 680))
+
+        // Off-screen saved origin relocates onto the visible display.
+        restored.saveWidgetOrigin(CGPoint(x: -900, y: 40))
+        let panel = CGRect(origin: restored.savedWidgetOrigin!,
+                           size: CGSize(width: DisplayGeometry.widgetWidth, height: DisplayGeometry.widgetHeight))
+        let primary = CGRect(x: 0, y: 30, width: 1200, height: 850)
+        let main = CGRect(x: 200, y: 300, width: 468, height: 276)
+        XCTAssertEqual(WindowModes.replacementOrigin(for: panel, main: main, screens: [primary]),
+                       CGPoint(x: 200, y: 530))
+    }
 }

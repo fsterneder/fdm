@@ -39,7 +39,7 @@ struct TempoWidget: View {
             Divider()
             Button("Show Full fdm") { showInstrument() }
                 .keyboardShortcut(.tab, modifiers: [])
-                    .disabled(model.isDraggingValue)
+                .disabled(model.isDraggingValue)
             Divider()
             Button("Quit fdm") { model.stop(); NSApp.terminate(nil) }
         }

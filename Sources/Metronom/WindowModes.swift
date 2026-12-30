@@ -11,10 +11,31 @@ final class WindowModes: ObservableObject {
     @Published private var mode: Mode = .instrument
     var isWidgetMode: Bool { mode == .widget }
     @Published var showingSettings = false
+    private static let widgetOriginXKey = "widgetOriginX"
+    private static let widgetOriginYKey = "widgetOriginY"
+    private let defaults: UserDefaults
     private weak var model: Metronome?
     private var widget: TempoPanel?
     private var keyMonitor: Any?
     private var closeObserver: NSObjectProtocol?
+    private var moveObserver: NSObjectProtocol?
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
+
+    var savedWidgetOrigin: CGPoint? {
+        guard let x = defaults.object(forKey: Self.widgetOriginXKey) as? Double,
+              let y = defaults.object(forKey: Self.widgetOriginYKey) as? Double,
+              x.isFinite, y.isFinite else { return nil }
+        return CGPoint(x: x, y: y)
+    }
+
+    func saveWidgetOrigin(_ origin: CGPoint) {
+        guard origin.x.isFinite, origin.y.isFinite else { return }
+        defaults.set(Double(origin.x), forKey: Self.widgetOriginXKey)
+        defaults.set(Double(origin.y), forKey: Self.widgetOriginYKey)
+    }
 
     func attach(window: NSWindow, model: Metronome) {
         guard mainWindow !== window else { return }
@@ -49,10 +70,13 @@ final class WindowModes: ObservableObject {
     }
 
     func detach() {
+        if let widget { saveWidgetOrigin(widget.frame.origin) }
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         if let closeObserver { NotificationCenter.default.removeObserver(closeObserver) }
+        if let moveObserver { NotificationCenter.default.removeObserver(moveObserver) }
         keyMonitor = nil
         closeObserver = nil
+        moveObserver = nil
         widget?.orderOut(nil)
         widget = nil
         mainWindow = nil
@@ -72,6 +96,7 @@ final class WindowModes: ObservableObject {
         let frames = NSScreen.screens.map(\.visibleFrame)
         if let origin = Self.replacementOrigin(for: widget.frame, main: mainWindow.frame, screens: frames) {
             widget.setFrameOrigin(origin)
+            saveWidgetOrigin(origin)
         }
     }
 
@@ -106,8 +131,21 @@ final class WindowModes: ObservableObject {
                 model: model, showInstrument: { [weak self] in self?.showInstrument() }
             ))
             widget = panel
-            let topLeft = NSPoint(x: mainWindow.frame.minX, y: mainWindow.frame.maxY)
-            panel.setFrameTopLeftPoint(topLeft)
+            if let saved = savedWidgetOrigin {
+                panel.setFrameOrigin(saved)
+            } else {
+                let topLeft = NSPoint(x: mainWindow.frame.minX, y: mainWindow.frame.maxY)
+                panel.setFrameTopLeftPoint(topLeft)
+            }
+            if let moveObserver { NotificationCenter.default.removeObserver(moveObserver) }
+            moveObserver = NotificationCenter.default.addObserver(
+                forName: NSWindow.didMoveNotification, object: panel, queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in
+                    guard let self, let panel = self.widget else { return }
+                    self.saveWidgetOrigin(panel.frame.origin)
+                }
+            }
         }
         restoreWidgetPosition()
         // Show the replacement before hiding the instrument: never leave no visible window.
@@ -119,6 +157,7 @@ final class WindowModes: ObservableObject {
 
     func showInstrument() {
         guard let mainWindow else { return }
+        if let widget { saveWidgetOrigin(widget.frame.origin) }
         if mainWindow.isMiniaturized { mainWindow.deminiaturize(nil) }
         mainWindow.makeKeyAndOrderFront(nil)
         mode = .instrument

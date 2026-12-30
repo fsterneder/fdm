@@ -15,11 +15,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash scripts/test-transport.sh
-      - run: swift test
+      - run: swift test -Xswiftc -strict-concurrency=complete
       - id: package
         run: |
           bash scripts/build.sh
-          echo "archive=dist/fdm-$(cat VERSION).zip" >> "$GITHUB_OUTPUT"
+          version="$(cat VERSION)"
+          bash scripts/make-cask.sh "https://github.com/${GITHUB_REPOSITORY}/releases/download/v${version}/fdm-${version}.zip"
+          ruby -c dist/Casks/fdm.rb
+          echo "archive=dist/fdm-${version}.zip" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
           name: fdm-macOS
