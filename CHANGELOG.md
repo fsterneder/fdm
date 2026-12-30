@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+
+- Drag up or down anywhere on the main beat-light row to set 1–7 beats per bar.
+- Replace the Beats dropdown in Settings with a Tap Tempo button that shows the current BPM and flashes its border on each tap.
+
 ## 1.0.0
 
 - Use one release version for the app bundle, ZIP, CI artifact, and Homebrew cask.

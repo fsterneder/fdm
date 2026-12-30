@@ -102,8 +102,24 @@ struct ModernReadout: View {
                 }
                 .frame(width: DisplayGeometry.width * scale, height: 112 * scale)
                 .padding(.bottom, 28 * scale)
-                BeatLights(model: model, width: DisplayGeometry.width * scale, maxDiameter: DisplayGeometry.mainBeatDiameter * scale, spacing: DisplayGeometry.mainBeatSpacing * scale)
-                    .frame(height: 68 * scale)
+                let rowWidth = DisplayGeometry.width * scale
+                let rowHeight = DisplayGeometry.mainBeatDiameter * scale
+                BeatLights(model: model, width: rowWidth, maxDiameter: rowHeight,
+                           spacing: DisplayGeometry.mainBeatSpacing * scale)
+                    .frame(width: rowWidth, height: rowHeight)
+                    .overlay {
+                        ValueDragArea(value: model.beats, bounds: Metronome.beatRange, pointsPerStep: 12,
+                            onSet: model.setBeats, onDragState: { model.editingTempo = $0 })
+                            .frame(width: rowWidth, height: rowHeight)
+                            .accessibilityHidden(true)
+                    }
+                    .help("Drag up or down anywhere on this row to change beats per bar (1–7).")
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel("Beats per bar")
+                    .accessibilityValue(String(model.beats))
+                    .accessibilityAdjustableAction { direction in
+                        model.setBeats(model.beats + (direction == .increment ? 1 : -1))
+                    }
                 // An unconditional slot keeps the beat and metric rows fixed.
                 Color.clear
                     .frame(width: DisplayGeometry.width * scale, height: 8 * scale)

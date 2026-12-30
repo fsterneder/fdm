@@ -60,7 +60,7 @@ final class AppLifecycle: NSObject, NSApplicationDelegate {
 
 @MainActor
 final class Metronome: ObservableObject {
-    static let beatOptions = Array(1...BeatPattern.maximumBeats)
+    static let beatRange = 1...BeatPattern.maximumBeats
     @Published var bpm: Int { didSet {
         let bounded = Tempo.clamp(bpm)
         if bpm != bounded { bpm = bounded; return }
@@ -131,6 +131,7 @@ final class Metronome: ObservableObject {
     private var epoch: UInt64 = 0
     private var pendingBeat: RenderedBeat?
     private var tapper = TapTempo()
+    @Published private(set) var lastTapTime: TimeInterval?
     private var activity: NSObjectProtocol?
 
     init() {
@@ -160,11 +161,9 @@ final class Metronome: ObservableObject {
         defaults.set(pattern.accent, forKey: "accent")
         defaults.set(gapBars, forKey: "gapBars")
     }
-    func adjustBeats(by delta: Int) {
-        let index = Self.beatOptions.firstIndex(of: beats) ?? 0
-        let next = min(Self.beatOptions.count - 1, max(0, index + delta))
-        let value = Self.beatOptions[next]
-        if value != beats { beats = value }
+    func setBeats(_ value: Int) {
+        guard Self.beatRange.contains(value), value != beats else { return }
+        beats = value
     }
     func adjustGap(by delta: Int) {
         let index = GapCycle.options.firstIndex(of: gap) ?? 0
@@ -182,7 +181,9 @@ final class Metronome: ObservableObject {
     func toggle() { playing ? stop() : start() }
     func toggleMute() { volume = volume > 0 ? 0 : lastAudibleVolume }
     func tap() {
-        if let tempo = tapper.tap(at: ProcessInfo.processInfo.systemUptime) { bpm = tempo }
+        let now = ProcessInfo.processInfo.systemUptime
+        lastTapTime = now
+        if let tempo = tapper.tap(at: now) { bpm = tempo }
     }
     private var requestedConfiguration: PlaybackConfiguration {
         PlaybackConfiguration(bpm: bpm, beats: beats, subdivisions: subdivisions,
@@ -323,23 +324,6 @@ struct InstrumentPalette {
         }
         return Color(red: channel(16), green: channel(8), blue: channel(0))
     }
-    private func luminance(_ hex: UInt32) -> Double {
-        func linear(_ shift: UInt32) -> Double {
-            let value = Double((hex >> shift) & 255) / 255
-            return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
-        }
-        return 0.2126 * linear(16) + 0.7152 * linear(8) + 0.0722 * linear(0)
-    }
-    var activeForeground: Color {
-        let highlight = luminance(colors.action)
-        func contrast(_ hex: UInt32) -> Double {
-            let value = luminance(hex)
-            return (max(highlight, value) + 0.05) / (min(highlight, value) + 0.05)
-        }
-        return contrast(colors.background) >= contrast(colors.neutral) ? background : neutral
-    }
-    var controlTop: Color { surface(0.12) }
-    var controlBottom: Color { controlTop }
     var recess: Color { surface(0.035) }
     var fieldBorder: Color { neutral.opacity(0.12) }
     var bodyColors: [Color] { [background, background] }
@@ -371,23 +355,41 @@ private enum ThemedDockIcon {
     }
 }
 
-struct InstrumentButtonStyle: ButtonStyle {
+private struct SettingsFieldLabel: View {
     @Environment(\.instrumentTheme) private var theme
-    private var palette: InstrumentPalette { theme.palette }
-    var accent = false
-    var radius: CGFloat = 10
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .foregroundColor(accent ? palette.activeForeground : palette.neutral)
-            .background(
-                LinearGradient(
-                    colors: accent ? [palette.action, palette.action] : [palette.controlTop, palette.controlBottom],
-                    startPoint: .top, endPoint: .bottom
-                ), in: RoundedRectangle(cornerRadius: radius)
-            )
-            .overlay(RoundedRectangle(cornerRadius: radius)
-                .strokeBorder(accent ? palette.action : palette.fieldBorder, lineWidth: 1))
-            .brightness(configuration.isPressed ? -0.08 : 0)
+    let title: String
+    let value: String
+    var showsChevron = false
+    var highlighted = false
+
+    var body: some View {
+        let palette = theme.palette
+        let shape = RoundedRectangle(cornerRadius: 9)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.system(size: 8, weight: .semibold)).tracking(1)
+                .foregroundColor(palette.neutral.opacity(0.65))
+            HStack(spacing: 6) {
+                Text(value)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(palette.neutral.opacity(0.92))
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                if showsChevron {
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 8, weight: .semibold))
+                        .foregroundColor(palette.neutral.opacity(0.65))
+                }
+            }
+        }
+        .padding(.horizontal, 11)
+        .frame(maxWidth: .infinity, minHeight: 48, maxHeight: 48, alignment: .leading)
+        .background(palette.recess, in: shape)
+        .overlay {
+            shape.strokeBorder(highlighted ? palette.action : palette.fieldBorder)
+                .animation(highlighted ? nil : .easeOut(duration: 0.1), value: highlighted)
+        }
+        .contentShape(shape)
     }
 }
 
@@ -400,38 +402,17 @@ struct DropdownChoice {
 // menu, avoiding macOS Menu styles reducing a custom label to its first Text.
 @MainActor
 struct ChoiceDropdown: View {
-    @Environment(\.instrumentTheme) private var theme
     @StateObject private var presenter = ChoiceMenuPresenter()
     let title: String
     let selectedID: String
     let selectedLabel: String
     let options: [DropdownChoice]
     let onSelect: (String) -> Void
-    private var palette: InstrumentPalette { theme.palette }
     var body: some View {
         Button {
             presenter.show(options: options, selectedID: selectedID, onSelect: onSelect)
         } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title)
-                    .font(.system(size: 8, weight: .semibold)).tracking(1)
-                    .foregroundColor(palette.neutral.opacity(0.65))
-                HStack(spacing: 6) {
-                    Text(selectedLabel)
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(palette.neutral.opacity(0.92))
-                        .lineLimit(1)
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 8, weight: .semibold))
-                        .foregroundColor(palette.neutral.opacity(0.65))
-                }
-            }
-            .padding(.horizontal, 11)
-            .frame(maxWidth: .infinity, minHeight: 48, maxHeight: 48, alignment: .leading)
-            .background(palette.recess, in: RoundedRectangle(cornerRadius: 9))
-            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(palette.fieldBorder))
-            .contentShape(RoundedRectangle(cornerRadius: 9))
+            SettingsFieldLabel(title: title, value: selectedLabel, showsChevron: true)
         }
         .buttonStyle(.plain)
         .background(ChoiceMenuAnchor(presenter: presenter))
@@ -560,6 +541,7 @@ struct InstrumentView: View {
 @MainActor
 struct InstrumentSettings: View {
     @ObservedObject var model: Metronome
+    @State private var tapHighlighted = false
     private var palette: InstrumentPalette { model.theme.palette }
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -567,7 +549,7 @@ struct InstrumentSettings: View {
                 .foregroundColor(palette.neutral)
             VStack(spacing: 8) {
                 HStack(spacing: 8) {
-                    beatSelector
+                    tapButton
                     gapBarsSelector
                 }
                 HStack(spacing: 8) {
@@ -587,12 +569,6 @@ struct InstrumentSettings: View {
                 .accessibilityLabel(model.volume == 0 ? "Unmute" : "Mute")
                 Slider(value: $model.volume, in: 0...1)
                     .tint(palette.action).controlSize(.small).accessibilityLabel("Volume")
-                Button { model.tap() } label: {
-                    Text("TAP").font(.system(size: 11, weight: .semibold))
-                        .frame(width: 36, height: 28).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain).foregroundColor(palette.neutral)
-                .help("Tap tempo (T)").accessibilityLabel("Tap tempo")
             }
         }
         .padding(16).frame(width: 300)
@@ -600,20 +576,25 @@ struct InstrumentSettings: View {
                                   startPoint: .topLeading, endPoint: .bottomTrailing))
     }
 
-    private var beatSelector: some View {
-        ChoiceDropdown(
-            title: "BEATS", selectedID: String(model.beats),
-            selectedLabel: String(model.beats),
-            options: Metronome.beatOptions.map {
-                DropdownChoice(id: String($0), label: String($0))
+    private var tapButton: some View {
+        Button { model.tap() } label: {
+            SettingsFieldLabel(title: "TAP TEMPO", value: "\(model.bpm) BPM", highlighted: tapHighlighted)
+        }
+        .buttonStyle(.plain)
+        .help("Tap tempo (T)")
+        .accessibilityLabel("Tap tempo")
+        .accessibilityValue("\(model.bpm) beats per minute")
+        .task(id: model.lastTapTime) {
+            // Every tap gets feedback, even before a tempo is known or when BPM stays the same.
+            guard let lastTap = model.lastTapTime, ProcessInfo.processInfo.systemUptime - lastTap < 0.1 else {
+                tapHighlighted = false
+                return
             }
-        ) { id in
-            if let beats = Int(id), Metronome.beatOptions.contains(beats), model.beats != beats {
-                model.beats = beats
-            }
+            tapHighlighted = true
+            try? await Task.sleep(for: .milliseconds(90))
+            if !Task.isCancelled { tapHighlighted = false }
         }
     }
-
 
     private var gapBarsSelector: some View {
         ChoiceDropdown(

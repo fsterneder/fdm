@@ -25,8 +25,9 @@ before creating the release ZIP.
 ## Controls
 
 - **BPM / subdivision / gap:** drag up/down. Gap cycles Off, 1, 2, 4, Random audible bars.
+- **Beat lights:** drag up or down anywhere on the main window’s beat row to change beats per bar (1–7).
 - **Right column:** Widget, Settings, Accent, Mute, and Start/Stop.
-- **Settings:** Beats (1–7), Gap Length (1–8 bars), Sound, Theme, volume, and Tap.
+- **Settings:** tap **TAP TEMPO** in time to set the tempo. Its border flashes on each tap and the current BPM appears below the label. Gap Length (1–8 bars), Sound, Theme, and volume are also here.
 - **Space:** Start/Stop. **T:** tap. **M:** mute. **A:** accent.
 - **↑/↓:** tempo ±1. **←/→:** tempo ±10. **Shift + ↑/↓:** gap. **Shift + ←/→:** previous/next sound. Shift shortcuts work only in the main window.
 - **Tab or &#92;:** switch to the floating widget.
