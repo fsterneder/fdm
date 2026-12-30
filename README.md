@@ -48,3 +48,6 @@ Existing beat-based gap lengths round up to whole bars. Accent is independent of
 
 The Dock icon follows the selected theme; Finder uses Default. Homebrew installation is not published yet. See [CHANGELOG.md](CHANGELOG.md) and [theme palette sources](docs/themes.md).
 
+## License
+
+fdm is licensed under the [BSD Zero Clause License (0BSD)](LICENSE).
