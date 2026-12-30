@@ -1,19 +1,28 @@
 # fdm
 
-A compact, zero-dependency macOS metronome with round beat lights, tap tempo, subdivisions, gap practice, five synthesized sounds, a floating widget, and 12 IDE/Vim themes.
+A minimalist macOS metronome built around gap practice.
 
-<img src="docs/images/fdm.svg" alt="Dracula interface preview" width="396">
+Native, zero-dependency, and focused on internal time: drop into 1–8 silent bars on a fixed or hidden random schedule, follow calm round beat lights and custom vector note glyphs, or shrink into an always-on-top widget over your sheet music or DAW.
 
-<img src="docs/images/widget.svg" alt="Compact widget preview" width="306">
+<img src="docs/images/fdm.svg" alt="fdm main window in Dracula theme during an audible gap cycle" width="468">
 
-## Highlights
+<img src="docs/images/widget.svg" alt="fdm floating widget in Solarized Light theme during a silent gap bar" width="306">
 
-- **Real-time C11 audio core:** Lock-free, sample-accurate click synthesis with zero bundled audio files and zero third-party dependencies.
-- **Seamless live edits:** Tempo, subdivision, sound, and accent changes apply on the next beat; meter and gap changes apply on the next bar without restarting playback.
-- **Gap practice:** Alternate 1, 2, 4, or random audible bars with 1–8 silent bars to train internal time.
-- **Compact floating widget:** Stays above other apps and across Spaces, remembers its position across launches, and automatically moves back onto a visible display if a monitor disconnects.
-- **12 editor themes:** Adapts the main window, widget, and live Dock icon to classic IDE/Vim palettes (Finder keeps the Default icon). See [theme palette sources](docs/themes.md).
-- **Accessible by design:** Full VoiceOver support for tempo, subdivision, gap, and beats per bar.
+## Why fdm
+
+- **Gap-oriented by design:** Gap practice sits right on the main readout beside BPM and Note—never buried in a submenu. Alternate `1`, `2`, or `4` audible bars (or a hidden **Random** run) with `1–8` silent bars to test and strengthen your internal clock.
+- **Minimalist interface:** Calm, distraction-free layout with equal-span beat lights (`1–7` beats), custom engraved vector note glyphs (`1/1` through `1/16`), direct vertical dragging on every control, 12 IDE/Vim themes with a matching live Dock icon, and a compact floating widget that remembers its position across launches.
+- **Native macOS audio:** Built with SwiftUI, AppKit, and a lock-free C11 real-time audio engine—zero third-party dependencies, zero bundled audio assets, five mathematically synthesized click voices, live beat/bar-aligned edits without restarting, and automatic recovery after output switches or sleep.
+
+## Gap practice
+
+Gap practice is at the core of `fdm`:
+
+- **Audible run (`GAP` on the main readout):** Drag up or down (or press `Shift + ↑/↓`) to choose `Off`, `1`, `2`, `4`, or **Random** audible bars.
+- **Silent length (`GAP LENGTH` in Settings):** Choose `1–8` silent bars per cycle.
+- **Bar-sequence dots:** Neutral dots below the beat row show where you are in the cycle—brightest for the current bar, softer for audible bars, faint for silent bars. **Random** chooses a fresh run of `1`, `2`, or `4` audible bars each cycle while keeping that run hidden behind a shuffle icon until the silent bars begin.
+- **Silent-bar visual cue in the widget:** During silent gap bars, completed and current widget beat lights half-fill from the bottom in normal theme colors (including accented beat 1) so silence is unmistakable without jarring color flashes.
+- **Uninterrupted edits:** Changing tempo, note value, sound, or accent takes effect on the next beat; changing beats per bar or gap settings takes effect cleanly on the next bar without restarting playback.
 
 ## Controls
 
@@ -22,8 +31,8 @@ A compact, zero-dependency macOS metronome with round beat lights, tap tempo, su
 - **BPM (`30–252`), Note, Gap:** Drag up or down on any metric column.
 - **Beats per bar (`1–7`):** Drag up or down anywhere on the main window's beat row.
 - **Right column:** Widget mode, Settings, First-beat Accent, Mute, and Start/Stop.
-- **Settings popover:** **TAP TEMPO** button (flashes on every tap and shows live BPM), **Gap Length** (`1–8` bars), **Sound** (`Click`, `Wood`, `Bright`, `Clave`, `Soft Pulse`), **Theme**, and **Volume**.
-- **Floating widget:** Drag the background to reposition, click the speaker to mute/unmute, or click expand to return to the main window.
+- **Settings popover:** **TAP TEMPO** (flashes on each tap with live BPM), **Gap Length** (`1–8` bars), **Sound** (`Click`, `Wood`, `Bright`, `Clave`, `Soft Pulse`), **Theme**, and **Volume**.
+- **Floating widget:** Drag the background to move (position persists across launches and snaps onto a visible screen if a display disconnects), click the speaker to mute/unmute, or click expand to return to the main window.
 
 ### Keyboard shortcuts
 
@@ -39,14 +48,12 @@ A compact, zero-dependency macOS metronome with round beat lights, tap tempo, su
 | `Shift + ←` / `→` | Previous / next sound | Main window only |
 | `Tab` or `\` | Toggle floating widget | Main & widget |
 
-While **Settings** is open, `T` still taps the tempo while `Tab`, `Space`, and arrow keys stay with focused controls. Shortcuts pause automatically during value drags. Closing the main window quits the app.
+While **Settings** is open, `T` still taps the tempo while `Tab`, `Space`, and arrow keys stay with focused controls. Shortcuts pause during drags. VoiceOver can adjust tempo, note value, gap, and beats per bar. Closing the main window quits the app.
 
-## Playback and visual behavior
+## Note values and themes
 
-- **Beat lights:** Completed beats stay filled. With Accent enabled, beat 1 uses the solid Play accent (including while active) and other active beats use the current-beat color. Beat-count and accent edits preview immediately while audio commits cleanly on the next boundary.
-- **Note values:** Custom vector note glyphs for whole (`1/1`, one click every four beats), half (`1/2`, every two beats), quarter (`1/4`), beamed eighth (`1/8`), beamed triplet (`1/8T`), and beamed sixteenth (`1/16`). Beat lights always advance on every beat.
-- **Gap practice:** Cycles `Off`, `1`, `2`, `4`, or `Random` audible bars followed by `1–8` silent bars. Small neutral dots below the beat row show bar progress (brightest: current, softer: audible, faint: silent). `Random` chooses a fresh run length each cycle while keeping the audible length hidden until the silent bars begin. In the widget, silent-bar beats half-fill from the bottom in normal theme colors.
-- **Output changes and sleep:** If switching audio outputs or sleeping the Mac interrupts active playback, `fdm` resumes on a fresh downbeat once the output settles. Pressing Stop cancels a pending restart.
+- **Vector note glyphs:** Whole (`1/1`, one click every four beats), half (`1/2`, every two beats), quarter (`1/4`), beamed eighth (`1/8`), beamed triplet (`1/8T`), and beamed sixteenth (`1/16`). Beat lights always advance on every beat.
+- **12 IDE/Vim themes:** Default, Blue, Desert, Dracula, Everforest, Gruvbox, Nord, PaperColor Light, Peachpuff, Solarized Light, Tokyo Night, and Zenwritten. The Dock icon updates live to match the active theme while Finder keeps Default. See [theme palette sources](docs/themes.md).
 
 ## Build and run
 
@@ -69,9 +76,9 @@ swift test -Xswiftc -strict-concurrency=complete
 
 ## Releases and signing
 
-For signed and notarized direct downloads, set `FDM_SIGNING_IDENTITY` (Developer ID Application identity) and `FDM_NOTARY_PROFILE` (stored `notarytool` keychain profile) before running `bash scripts/build.sh`. The script staples and validates the notarization ticket before zipping `dist/fdm-<version>.zip`.
+For signed and notarized direct downloads, set `FDM_SIGNING_IDENTITY` (Developer ID Application identity) and `FDM_NOTARY_PROFILE` (stored `notarytool` keychain profile) before running `bash scripts/build.sh`. The script staples and validates the notarization ticket before creating `dist/fdm-<version>.zip`.
 
-Set the version in [VERSION](VERSION) and increment [BUILD_NUMBER](BUILD_NUMBER) for every distributed build. **Commit changes to Git after every new version**, including updates to [VERSION](VERSION), [BUILD_NUMBER](BUILD_NUMBER), and [CHANGELOG.md](CHANGELOG.md). Pushing a matching `v<version>` tag triggers the GitHub Release workflow (`.github/workflows/release.yml`), which builds the archive and generates a Homebrew cask via `scripts/make-cask.sh`. See the [release checklist](TODO.md#manual-checklist-for-every-release).
+Set the version in [VERSION](VERSION) and increment [BUILD_NUMBER](BUILD_NUMBER) for every distributed build. **Commit changes to Git after every new version**, including updates to [VERSION](VERSION), [BUILD_NUMBER](BUILD_NUMBER), and [CHANGELOG.md](CHANGELOG.md). Pushing a matching `v<version>` tag triggers `.github/workflows/release.yml`, which builds the release archive and generates a Homebrew cask via `scripts/make-cask.sh`. See the [release checklist](TODO.md#manual-checklist-for-every-release).
 
 Homebrew installation is not published yet. See [CHANGELOG.md](CHANGELOG.md) for full version history.
 
